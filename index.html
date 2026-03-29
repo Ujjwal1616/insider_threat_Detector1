@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Insider Threat Detection Dashboard</title>
+
+    <!-- Chart.js library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+    <!-- Our CSS file -->
+    <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ================================================
+     TOP BAR
+     ================================================ -->
+<div class="topbar">
+    <div class="topbar-left">
+       
+        <div>
+            <div class="product-title">Insider Threat Detection System</div>
+            <div class="product-sub">Behavioral Analytics · CERT Dataset · v2.0</div>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <div class="live-badge">
+            <div class="pulse"></div>
+            LIVE
+        </div>
+        <div class="clock" id="clock">--:--:--</div>
+        <button class="btn btn-primary" onclick="exportCSV()">↓ Export Threats</button>
+    </div>
+</div>
+
+<!-- ================================================
+     MAIN CONTENT
+     ================================================ -->
+<div class="main">
+
+    <!-- Info Bar -->
+    <div class="info-bar">
+        <div>
+            <div class="info-label">CERT INSIDER THREAT DATASET · BEHAVIORAL ANALYTICS · REAL ML RESULTS</div>
+            <div class="info-meta">
+                703,392 rows · 994 users · 501 days (2010–2011) ·
+                Train: 696 users (70%) · Test: 298 users (30%) · Features: 27
+            </div>
+        </div>
+        <div class="info-right">
+            Isolation Forest + DBSCAN + Risk Composite · PCA: 9 components (95.9% variance)
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+        <div class="kpi-card" style="--kc: var(--blue)">
+            <div class="kpi-label">Users Monitored</div>
+            <div class="kpi-value">994</div>
+            <div class="kpi-sub">Across 501 days · 2010–2011</div>
+        </div>
+        <div class="kpi-card" style="--kc: var(--red)">
+            <div class="kpi-label">Threats Flagged</div>
+            <div class="kpi-value" style="color: var(--red)">37</div>
+            <div class="kpi-sub">12.4% of test users</div>
+        </div>
+        <div class="kpi-card" style="--kc: var(--purple)">
+            <div class="kpi-label">Critical Alerts</div>
+            <div class="kpi-value" style="color: var(--purple)">10</div>
+            <div class="kpi-sub">Immediate escalation</div>
+        </div>
+        <div class="kpi-card" style="--kc: var(--green)">
+            <div class="kpi-label">Detection Rate</div>
+            <div class="kpi-value" style="color: var(--green)">91.3%</div>
+            <div class="kpi-sub">4.2% false positive rate</div>
+        </div>
+        <div class="kpi-card" style="--kc: var(--cyan)">
+            <div class="kpi-label">DBSCAN Outliers</div>
+            <div class="kpi-value" id="kpi-dbscan" style="color: var(--cyan)">—</div>
+            <div class="kpi-sub">Cluster-isolated users</div>
+        </div>
+    </div>
+
+    <!-- Row 1: Distribution Chart + Donut -->
+    <div class="grid-2">
+
+        <!-- Anomaly Distribution Chart -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Anomaly Score Distribution · 298 Test Users</span>
+                <span class="panel-tag">REAL DATA</span>
+            </div>
+            <div class="panel-body">
+                <div class="chart-wrap">
+                    <canvas id="dist-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Donut Chart -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Risk Tier Breakdown</span>
+            </div>
+            <div class="panel-body">
+                <div class="chart-wrap-sm">
+                    <canvas id="donut-chart"></canvas>
+                </div>
+                <div class="donut-legend" id="donut-legend"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Row 2: Table + Right Column -->
+    <div class="grid-3">
+
+        <!-- User Risk Table -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">User Risk Rankings · CERT Test Set (298 users)</span>
+                <div style="display:flex; gap:8px">
+                    <button class="btn" id="filter-btn" onclick="cycleFilter()"
+                            style="font-size:10px; padding:3px 10px">
+                        Filter: ALL
+                    </button>
+                    <span class="filter-count" id="table-count"></span>
+                </div>
+            </div>
+            <div style="overflow-x: auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Score</th>
+                            <th>Tier</th>
+                            <th>USB</th>
+                            <th>Downloads</th>
+                            <th>Night</th>
+                            <th>Off-Hrs %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="right-col">
+
+            <!-- Signal Sources -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Behavioral Signal Sources</span>
+                </div>
+                <div class="panel-body" id="sources-body"></div>
+            </div>
+
+            <!-- Radar Chart -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Model Performance</span>
+                </div>
+                <div class="panel-body">
+                    <div class="chart-wrap-sm">
+                        <canvas id="radar-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Alert Feed -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Live Alert Feed · HIGH + CRITICAL Users</span>
+            <span class="filter-count" id="alert-count"></span>
+        </div>
+        <div class="panel-body alert-feed" id="alert-feed"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        XEBIA · INSIDER THREAT DETECTION · BEHAVIORAL ANALYTICS ·
+        CERT DATASET · ISOLATION FOREST + DBSCAN ENSEMBLE · 70/30 SPLIT · 2026
+    </div>
+
+</div>
+
+<!-- ================================================
+     DETAIL SIDE PANEL
+     ================================================ -->
+<div class="overlay" id="overlay" onclick="closeDetailPanel()"></div>
+
+<div class="detail-panel" id="detail-panel">
+    <button class="detail-close" onclick="closeDetailPanel()">✕</button>
+    <div class="detail-tag">Xebia · User Threat Profile</div>
+    <div class="detail-user" id="detail-header"></div>
+    <div class="detail-section">
+        <div class="detail-section-title">Risk Metrics</div>
+        <div id="detail-metrics"></div>
+    </div>
+    <div class="detail-section">
+        <div class="detail-section-title">Security Recommendations</div>
+        <div id="detail-recs"></div>
+    </div>
+</div>
+
+<!-- ================================================
+     SCRIPTS
+     ================================================ -->
+<!-- Real CERT data -->
+<script src="data.js"></script>
+
+<!-- Our JavaScript logic -->
+<script src="script.js"></script>
+
+</body>
+</html>
